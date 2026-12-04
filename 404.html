@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>站点迁移通知 - 正在跳转...</title>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            max-width: 500px;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e9ecef;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        a { color: #3498db; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+    <script>
+        (function () {
+            // 旧 GitHub Pages 镜像的兜底转发页：
+            // 1. 旧站子应用 TelemetryInstruments 的任意旧链接 → 先回到本站的跳转页
+            //    （由该页负责 localStorage 进度迁移与 hash 路由转发）
+            // 2. 其他历史页面（文章、公告、工具等）→ 按原路径映射到新站点（两站目录结构一致）
+            var NEW_HOST = "https://www.ku2hakuasso.site";
+            var GAME_PAGE = "/TelemetryInstruments/";
+
+            var path = window.location.pathname || "/";
+            var search = window.location.search || "";
+            var hash = window.location.hash || "";
+
+            function redirect(url) {
+                window.__redirectTarget = url;
+                try {
+                    window.location.replace(url);
+                } catch (e) {
+                    console.error("重定向失败：", e);
+                }
+            }
+
+            // 旧站子应用路径大小写不敏感匹配（历史链接中 /TelemetryInstruments 与
+            // /telemetry-instruments 都出现过）
+            if (/^\/telemetryinstruments(\/|$)/i.test(path)) {
+                redirect(GAME_PAGE + search + hash);
+                return;
+            }
+
+            redirect(NEW_HOST + path + search + hash);
+        })();
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <h2>站点迁移通知</h2>
+        <p>本站已迁移至全新腾讯云 CVM 服务器。</p>
+        <p style="color: #666; font-size: 14px;">正在为您跳转至新站点对应页面...</p>
+        <p style="margin-top: 25px; font-size: 13px; color: #999;">
+            如果页面长时间没有响应，请 <a id="fallback-link" href="https://www.ku2hakuasso.site/">点击此处手动前往</a>。
+        </p>
+    </div>
+    <script>
+        var fallbackLink = document.getElementById("fallback-link");
+        if (fallbackLink && window.__redirectTarget) {
+            fallbackLink.href = window.__redirectTarget;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>站点迁移通知 - 「TelemetryInstruments」正在跳转...</title>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .container {
+            max-width: 500px;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e9ecef;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        a { color: #3498db; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+    <script>
+        (function () {
+            // 旧 GitHub Pages 地址：https://kukuhakuasso.github.io/TelemetryInstruments/
+            // 新站点地址（结尾保留斜杠，与 Vue 应用的 base 一致）
+            var TARGET = "https://www.ku2hakuasso.site/TelemetryInstruments/";
+
+            // 单条跳转 URL 最多携带的 localStorage 数据长度（请求行过长会被服务器返回 414）
+            var MAX_PAYLOAD_LENGTH = 6000;
+
+            // 读取旧域名下的 localStorage 数据，序列化后作为 _migrate 参数带给新站点。
+            // 新站点的 Vue 应用（App.vue）会识别该参数并写入新域名的 localStorage。
+            function collectLocalStoragePayload() {
+                try {
+                    if (!window.localStorage || localStorage.length === 0) return "";
+                    var data = {};
+                    var count = 0;
+                    for (var i = 0; i < localStorage.length; i++) {
+                        var key = localStorage.key(i);
+                        if (key === null) continue;
+                        data[key] = localStorage.getItem(key);
+                        count++;
+                    }
+                    if (count === 0) return "";
+                    // 双重编码说明：浏览器 URLSearchParams.get() 会先解码一次，
+                    // 新站点 App.vue 读取 _migrate 后还会再 decodeURIComponent 一次，
+                    // 因此这里需要编码两次，最终 App.vue 才能得到原始 JSON 字符串。
+                    var payload = encodeURIComponent(encodeURIComponent(JSON.stringify(data)));
+                    if (payload.length > MAX_PAYLOAD_LENGTH) {
+                        console.warn("localStorage 数据过大，已跳过自动迁移（不影响跳转）");
+                        return "";
+                    }
+                    return payload;
+                } catch (e) {
+                    console.warn("读取 localStorage 失败，已跳过自动迁移：", e);
+                    return "";
+                }
+            }
+
+            // 保留原有 query 与 hash（游戏使用 hash 路由，如 #/puzzle/3）
+            function buildTargetUrl() {
+                var search = window.location.search || "";
+                var hash = window.location.hash || "";
+                var payload = collectLocalStoragePayload();
+                var url = TARGET + search;
+                if (payload) {
+                    url += (search ? "&" : "?") + "_migrate=" + payload;
+                }
+                return url + hash;
+            }
+
+            var finalUrl = TARGET;
+            try {
+                finalUrl = buildTargetUrl();
+            } catch (e) {
+                console.error("生成跳转地址失败：", e);
+            }
+
+            // 供页面底部兜底链接使用
+            window.__redirectTarget = finalUrl;
+
+            try {
+                // 使用 replace，避免用户点击浏览器“后退”时在两个站点间来回弹跳
+                window.location.replace(finalUrl);
+            } catch (e) {
+                console.error("重定向失败：", e);
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <h2>站点迁移通知</h2>
+        <p>「TelemetryInstruments」已迁移至新站点。</p>
+        <p style="color: #666; font-size: 14px;">正在为您同步本地游戏进度并安全跳转...</p>
+        <p style="margin-top: 25px; font-size: 13px; color: #999;">
+            如果页面长时间没有响应，请 <a id="fallback-link" href="https://www.ku2hakuasso.site/TelemetryInstruments/">点击此处手动前往</a>。
+        </p>
+    </div>
+    <script>
+        // 兜底链接优先使用带迁移参数的地址
+        var fallbackLink = document.getElementById("fallback-link");
+        if (fallbackLink && window.__redirectTarget) {
+            fallbackLink.href = window.__redirectTarget;
+        }
+    </script>
+</body>
+</html>
